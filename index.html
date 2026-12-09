@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dolmuş Canlı</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, sans-serif; }
+    body { display: flex; flex-direction: column; height: 100vh; background: #111; color: #fff; }
+    #header { padding: 14px; background: #1e293b; text-align: center; font-weight: bold; font-size: 17px; }
+    #map { flex: 1; width: 100%; }
+    #panel { padding: 16px; background: #1e293b; border-top: 1px solid #334155; }
+    .row { display: flex; gap: 10px; margin-bottom: 10px; }
+    button, select { flex: 1; padding: 14px; border-radius: 12px; border: none; font-size: 15px; font-weight: 600; }
+    .role-btn { background: #334155; color: #cbd5e1; }
+    .role-btn.active { background: #2563eb; color: #fff; }
+    select { background: #0f172a; color: #fff; border: 1px solid #475569; margin-bottom: 10px; width: 100%; }
+    #actionBtn { width: 100%; background: #16a34a; color: #fff; font-size: 16px; }
+    #actionBtn.stop { background: #dc2626; }
+    #status { margin-top: 10px; font-size: 13px; color: #94a3b8; text-align: center; }
+  </style>
+</head>
+<body>
+  <div id="header">🚐 Dolmuş Canlı Takip</div>
+  <div id="map"></div>
+  <div id="panel">
+    <div class="row">
+      <button id="btnYolcu" class="role-btn active" onclick="setRole('yolcu')">🙋‍♂️ Yolcuyum</button>
+      <button id="btnSofor" class="role-btn" onclick="setRole('sofor')">🚐 Şoförüm</button>
+    </div>
+    <select id="hatSecimi">
+      <option value="Kampus-Merkez">Hat 1: Kampüs - Çınar - Merkez</option>
+      <option value="Servergazi-Garaj">Hat 2: Servergazi - Yeni Garaj</option>
+      <option value="Pamukkale-Merkez">Hat 3: Pamukkale - Merkez</option>
+    </select>
+    <button id="actionBtn" onclick="toggleTracking()">📍 Duraktayım / Bekliyorum</button>
+    <div id="status">Konum bekleniyor...</div>
+  </div>
+
+  <script>
+    let role = 'yolcu';
+    let isTracking = false;
+    let watchId = null;
+    let userMarker = null;
+
+    // Haritayı başlat (Başlangıç: Denizli Merkez)
+    const map = L.map('map').setView([37.7765, 29.0864], 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    // Örnek Duraklar
+    const duraklar = [
+      { ad: "Çınar Meydanı Durağı", lat: 37.7753, lng: 29.0872 },
+      { ad: "Bayramyeri Durağı", lat: 37.7812, lng: 29.0845 },
+      { ad: "PAÜ Kampüs Girişi", lat: 37.7418, lng: 29.1015 }
+    ];
+    duraklar.forEach(d => {
+      L.circleMarker([d.lat, d.lng], { radius: 8, color: '#f59e0b', fillOpacity: 0.9 })
+        .addTo(map).bindPopup("🚏 " + d.ad);
+    });
+
+    function setRole(newRole) {
+      if (isTracking) return alert("Önce aktif işlemi durdurun.");
+      role = newRole;
+      document.getElementById('btnYolcu').classList.toggle('active', role === 'yolcu');
+      document.getElementById('btnSofor').classList.toggle('active', role === 'sofor');
+      document.getElementById('actionBtn').innerText =
+        role === 'yolcu' ? "📍 Duraktayım / Bekliyorum" : "🚦 Seferi Başlat";
+    }
+
+    function toggleTracking() {
+      const btn = document.getElementById('actionBtn');
+      const status = document.getElementById('status');
+
+      if (!isTracking) {
+        if (!navigator.geolocation) return alert("Tarayıcınız konum desteklemiyor.");
+        isTracking = true;
+        btn.classList.add('stop');
+        btn.innerText = role === 'yolcu' ? "⏹ Beklemeyi İptal Et" : "🛑 Seferi Bitir";
+        status.innerText = "GPS bağlanıyor...";
+
+        watchId = navigator.geolocation.watchPosition(
+          (pos) => {
+            const { latitude, longitude } = pos.coords;
+            map.setView([latitude, longitude], 16);
+            if (!userMarker) {
+              userMarker = L.marker([latitude, longitude]).addTo(map);
+            } else {
+              userMarker.setLatLng([latitude, longitude]);
+            }
+            userMarker.bindPopup(role === 'yolcu' ? "🙋‍♂️ Bekleyen Yolcu (Sen)" : "🚐 Aktif Dolmuş (Sen)").openPopup();
+            status.innerText = `Canlı Konum Aktif (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`;
+          },
+          (err) => { status.innerText = "Konum izni reddedildi: " + err.message; },
+          { enableHighAccuracy: true }
+        );
+      } else {
+        isTracking = false;
+        navigator.geolocation.clearWatch(watchId);
+        btn.classList.remove('stop');
+        btn.innerText = role === 'yolcu' ? "📍 Duraktayım / Bekliyorum" : "🚦 Seferi Başlat";
+        status.innerText = "Konum paylaşımı durduruldu.";
+      }
+    }
+  </script>
+</body>
+</html>
