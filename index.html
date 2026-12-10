@@ -3,31 +3,44 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Dolmuş Nerede? • Yolcu</title>
+  <title>Irlıganlı - Otogar Dolmuş Takip</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, sans-serif; }
     body { display: flex; flex-direction: column; height: 100vh; background: #0f172a; color: #fff; }
-    #header { padding: 14px; background: #1d4ed8; text-align: center; font-weight: bold; font-size: 17px; }
+    #header {
+      padding: 12px 14px; background: #1d4ed8; display: flex; justify-content: space-between;
+      align-items: center; font-weight: bold; font-size: 16px;
+    }
+    #scheduleHeaderBtn {
+      padding: 6px 11px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.4);
+      background: #1e3a8a; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
     #welcomeScreen {
       flex: 1; display: flex; flex-direction: column; justify-content: center;
-      padding: 24px; gap: 16px; background: #0f172a;
+      padding: 24px; gap: 14px; background: #0f172a;
     }
-    #welcomeScreen h2 { text-align: center; font-size: 22px; margin-bottom: 6px; }
-    #welcomeScreen p { text-align: center; color: #94a3b8; font-size: 14px; margin-bottom: 12px; }
+    #welcomeScreen h2 { text-align: center; font-size: 22px; margin-bottom: 4px; }
+    #welcomeScreen p { text-align: center; color: #94a3b8; font-size: 14px; margin-bottom: 10px; }
     .big-btn {
-      padding: 18px; border-radius: 14px; border: none; font-size: 16px;
+      padding: 17px; border-radius: 14px; border: none; font-size: 16px;
       font-weight: 700; cursor: pointer; text-align: center;
     }
     .guest-btn { background: #334155; color: #fff; border: 1px solid #475569; }
     .passenger-btn { background: #16a34a; color: #fff; }
+    .schedule-btn { background: #1e293b; color: #38bdf8; border: 1px solid #38bdf8; }
     #appScreen { display: none; flex-direction: column; flex: 1; }
     #map { flex: 1; width: 100%; }
     #panel { padding: 14px; background: #1e293b; border-top: 1px solid #334155; }
-    select {
-      width: 100%; padding: 13px; border-radius: 12px; background: #0f172a;
-      color: #fff; border: 1px solid #475569; font-size: 15px; font-weight: 600; margin-bottom: 10px;
+    .route-row { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
+    .fixed-route-badge {
+      flex: 1; padding: 12px; border-radius: 12px; background: #0f172a;
+      color: #fff; border: 1px solid #475569; font-size: 14px; font-weight: 700;
+    }
+    #miniScheduleBtn {
+      padding: 12px 14px; border-radius: 12px; border: 1px solid #38bdf8;
+      background: #0f172a; color: #38bdf8; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap;
     }
     #actionBtn {
       width: 100%; padding: 14px; border-radius: 12px; border: none;
@@ -35,43 +48,137 @@
     }
     #actionBtn.stop { background: #dc2626; }
     #status { margin-top: 9px; font-size: 13px; color: #cbd5e1; text-align: center; font-weight: 600; }
+
+    /* Sefer Saatleri Açılır Penceresi (Modal) */
+    #scheduleModal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82);
+      z-index: 9999; justify-content: center; align-items: center; padding: 14px;
+    }
+    .modal-card {
+      width: 100%; max-width: 440px; background: #1e293b; border-radius: 16px;
+      border: 1px solid #475569; padding: 16px; max-height: 88vh; overflow-y: auto;
+    }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #334155;
+    }
+    .modal-header h3 { font-size: 17px; color: #38bdf8; }
+    #closeModalBtn {
+      background: #334155; color: #fff; border: none; border-radius: 8px;
+      padding: 6px 12px; font-weight: 700; cursor: pointer;
+    }
+    .schedule-item {
+      background: #131f3a; border: 1px solid #38bdf8; border-radius: 12px;
+      padding: 12px;
+    }
+    .route-title { font-weight: 700; font-size: 15px; color: #fff; margin-bottom: 8px; }
+    .note-text { font-size: 12px; color: #94a3b8; margin-top: 8px; }
+
+    /* Zaman Dilimi Tablosu */
+    .tariff-table {
+      width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 12px;
+    }
+    .tariff-table th {
+      background: #1e293b; color: #38bdf8; text-align: left; padding: 7px 6px;
+      border-bottom: 1px solid #334155; font-weight: 700;
+    }
+    .tariff-table td {
+      padding: 7px 6px; border-bottom: 1px solid #1e293b; color: #e2e8f0; vertical-align: middle;
+    }
+    .tariff-table tr:last-child td { border-bottom: none; }
+    .freq-pill {
+      display: inline-block; background: #1d4ed8; color: #fff; padding: 3px 7px;
+      border-radius: 6px; font-weight: 700; font-size: 11px;
+    }
+    .freq-pill.peak { background: #15803d; }
+    .freq-pill.night { background: #b45309; }
   </style>
 </head>
 <body>
-  <div id="header">🚐 Denizli Dolmuş Canlı Takip</div>
+  <div id="header">
+    <span>🚐 Irlıganlı - Otogar</span>
+    <button type="button" id="scheduleHeaderBtn">🕒 Saatler</button>
+  </div>
 
   <!-- Giriş Seçim Ekranı -->
   <div id="welcomeScreen">
-    <h2>Hoş Geldiniz</h2>
-    <p>Haritadaki aktif dolmuşları görmek için misafir girişi yapabilir veya konumunuzu şoföre iletmek için yolcu modunu seçebilirsiniz.</p>
+    <h2>Irlıganlı - Otogar Hattı</h2>
+    <p>Yoldaki dolmuşların canlı konumunu izleyebilir, sefer saatlerine bakabilir veya bineceğinizi şoföre bildirebilirsiniz.</p>
     <button type="button" id="guestEnterBtn" class="big-btn guest-btn">👀 Misafir (Yoldaki Araçları Gör)</button>
     <button type="button" id="passengerEnterBtn" class="big-btn passenger-btn">🙋‍♂️ Yolcu (Konumumu Paylaş)</button>
+    <button type="button" id="welcomeScheduleBtn" class="big-btn schedule-btn">🕒 Sefer Saatleri</button>
   </div>
 
   <!-- Harita ve Kontrol Ekranı -->
   <div id="appScreen">
     <div id="map"></div>
     <div id="panel">
-      <select id="hatSecimi">
-        <option value="irliganli-otogar">Irlıganlı - Otogar</option>
-        <option value="pamukkale-karahayit-otogar">Pamukkale Karahayıt - Otogar</option>
-        <option value="pau-otogar">Pamukkale Üniversitesi - Otogar</option>
-        <option value="istiklal-yse-otogar">İstiklal YSE - Otogar</option>
-        <option value="fakulte-camlik-otogar">Fakülte Çamlık - Otogar</option>
-        <option value="tiyatro-otogar">Tiyatro - Otogar</option>
-      </select>
+      <div class="route-row">
+        <div class="fixed-route-badge">📍 Hat: Irlıganlı - Otogar</div>
+        <button type="button" id="miniScheduleBtn">🕒 Saatler</button>
+      </div>
       <button type="button" id="actionBtn">🙋‍♂️ Yolcu Ol (Bineceğim / Konumumu Göster)</button>
       <div id="status">Misafir modu: Haritadaki araçları izliyorsunuz.</div>
+    </div>
+  </div>
+
+  <!-- Sefer Saatleri Penceresi -->
+  <div id="scheduleModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>🕒 Günlük Sefer Saatleri</h3>
+        <button type="button" id="closeModalBtn">Kapat ✕</button>
+      </div>
+      <div class="schedule-item">
+        <div class="route-title">📍 Irlıganlı - Denizli (Otogar)</div>
+        <table class="tariff-table">
+          <thead>
+            <tr>
+              <th>Irlıganlı Kalkış</th>
+              <th>Denizli Kalkış</th>
+              <th>Sefer Sıklığı</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>06:45 - 08:00</strong></td>
+              <td><strong>07:10 - 08:15</strong></td>
+              <td><span class="freq-pill peak">15 dk arayla (5 araç)</span></td>
+            </tr>
+            <tr>
+              <td><strong>08:00 - 15:30</strong></td>
+              <td><strong>08:15 - 15:30</strong></td>
+              <td><span class="freq-pill normal">30 dk arayla</span></td>
+            </tr>
+            <tr>
+              <td><strong>15:30 - 18:00</strong></td>
+              <td><strong>15:30 - 18:00</strong></td>
+              <td><span class="freq-pill normal">20 dk arayla</span></td>
+            </tr>
+            <tr>
+              <td><strong>18:00 - 20:00</strong></td>
+              <td><strong>18:00 - 20:00</strong></td>
+              <td><span class="freq-pill peak">15 dk arayla</span></td>
+            </tr>
+            <tr>
+              <td><strong>20:00 - 23:00</strong></td>
+              <td><strong>20:00 - 23:00</strong></td>
+              <td><span class="freq-pill night">Saat başı</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="note-text">İlk araç 06:45'te Irlıganlı'dan, 07:10'da Denizli'den kalkar. Son sefer 23:00'tedir.</div>
+      </div>
     </div>
   </div>
 
   <script>
     // BURAYA FIREBASE REALTIME DATABASE LINKINI YAPIŞTIR (Sonunda / olmasın)
     const DB_URL = "https://dolmus-canli-default-rtdb.firebaseio.com";
+    const ROUTE_KEY = "irliganli-otogar";
 
     const myId = "yolcu_" + Math.random().toString(36).substr(2, 9);
     let isPassenger = false;
-    let currentRoute = "irliganli-otogar";
     let watchId = null;
     let myMarker = null;
     let driverMarkers = {};
@@ -79,6 +186,17 @@
 
     const yolcuIcon = L.divIcon({ html: '<div style="font-size:28px;">🙋‍♂️</div>', className: '', iconSize: [32, 32] });
     const soforIcon = L.divIcon({ html: '<div style="font-size:30px;">🚐</div>', className: '', iconSize: [34, 34] });
+
+    function openScheduleModal() {
+      document.getElementById('scheduleModal').style.display = 'flex';
+    }
+
+    document.getElementById('scheduleHeaderBtn').addEventListener('click', openScheduleModal);
+    document.getElementById('welcomeScheduleBtn').addEventListener('click', openScheduleModal);
+    document.getElementById('miniScheduleBtn').addEventListener('click', openScheduleModal);
+    document.getElementById('closeModalBtn').addEventListener('click', function() {
+      document.getElementById('scheduleModal').style.display = 'none';
+    });
 
     function enterApp(startAsPassenger) {
       document.getElementById('welcomeScreen').style.display = 'none';
@@ -105,36 +223,27 @@
       enterApp(true);
     });
 
-    document.getElementById('hatSecimi').addEventListener('change', function() {
-      const oldRoute = currentRoute;
-      currentRoute = this.value;
-      if (isPassenger) {
-        removeLocation(oldRoute);
-      }
-      syncDrivers();
-    });
-
     document.getElementById('actionBtn').addEventListener('click', function() {
       togglePassengerMode();
     });
 
     async function sendLocation(lat, lng) {
       if (!DB_URL.startsWith("http")) return;
-      await fetch(`${DB_URL}/${currentRoute}/yolcular/${myId}.json`, {
+      await fetch(`${DB_URL}/${ROUTE_KEY}/yolcular/${myId}.json`, {
         method: 'PUT',
         body: JSON.stringify({ lat, lng, updatedAt: Date.now() })
       });
     }
 
-    async function removeLocation(routeToDelete = currentRoute) {
+    async function removeLocation() {
       if (!DB_URL.startsWith("http")) return;
-      await fetch(`${DB_URL}/${routeToDelete}/yolcular/${myId}.json`, { method: 'DELETE' });
+      await fetch(`${DB_URL}/${ROUTE_KEY}/yolcular/${myId}.json`, { method: 'DELETE' });
     }
 
     async function syncDrivers() {
       if (!DB_URL.startsWith("http") || !map) return;
       try {
-        const res = await fetch(`${DB_URL}/${currentRoute}/soforler.json`);
+        const res = await fetch(`${DB_URL}/${ROUTE_KEY}/soforler.json`);
         const data = await res.json();
 
         Object.values(driverMarkers).forEach(m => map.removeLayer(m));
@@ -154,8 +263,8 @@
           }
         }
         document.getElementById('status').innerText = isPassenger
-          ? `Yolcu modu aktif: Şoförler konumunuzu görüyor • Yolda ${count} araç var`
-          : `Misafir modu: Bu güzergahta ${count} aktif araç var`;
+          ? `Yolcu modu aktif • Yolda ${count} araç var (Son sefer: 23:00)`
+          : `Misafir modu • ${count} aktif araç var (Son sefer: 23:00)`;
       } catch (e) {}
     }
 
