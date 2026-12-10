@@ -3,108 +3,184 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Dolmuş Canlı</title>
+  <title>Dolmuş Nerede? • Yolcu</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, sans-serif; }
-    body { display: flex; flex-direction: column; height: 100vh; background: #111; color: #fff; }
-    #header { padding: 14px; background: #1e293b; text-align: center; font-weight: bold; font-size: 17px; }
+    body { display: flex; flex-direction: column; height: 100vh; background: #0f172a; color: #fff; }
+    #header { padding: 14px; background: #1d4ed8; text-align: center; font-weight: bold; font-size: 17px; }
+    #welcomeScreen {
+      flex: 1; display: flex; flex-direction: column; justify-content: center;
+      padding: 24px; gap: 16px; background: #0f172a;
+    }
+    #welcomeScreen h2 { text-align: center; font-size: 22px; margin-bottom: 6px; }
+    #welcomeScreen p { text-align: center; color: #94a3b8; font-size: 14px; margin-bottom: 12px; }
+    .big-btn {
+      padding: 18px; border-radius: 14px; border: none; font-size: 16px;
+      font-weight: 700; cursor: pointer; text-align: center;
+    }
+    .guest-btn { background: #334155; color: #fff; border: 1px solid #475569; }
+    .passenger-btn { background: #16a34a; color: #fff; }
+    #appScreen { display: none; flex-direction: column; flex: 1; }
     #map { flex: 1; width: 100%; }
-    #panel { padding: 16px; background: #1e293b; border-top: 1px solid #334155; }
-    .row { display: flex; gap: 10px; margin-bottom: 10px; }
-    button, select { flex: 1; padding: 14px; border-radius: 12px; border: none; font-size: 15px; font-weight: 600; }
-    .role-btn { background: #334155; color: #cbd5e1; }
-    .role-btn.active { background: #2563eb; color: #fff; }
-    select { background: #0f172a; color: #fff; border: 1px solid #475569; margin-bottom: 10px; width: 100%; }
-    #actionBtn { width: 100%; background: #16a34a; color: #fff; font-size: 16px; }
+    #panel { padding: 14px; background: #1e293b; border-top: 1px solid #334155; }
+    select {
+      width: 100%; padding: 13px; border-radius: 12px; background: #0f172a;
+      color: #fff; border: 1px solid #475569; font-size: 15px; font-weight: 600; margin-bottom: 10px;
+    }
+    #actionBtn {
+      width: 100%; padding: 14px; border-radius: 12px; border: none;
+      background: #16a34a; color: #fff; font-size: 16px; font-weight: 700;
+    }
     #actionBtn.stop { background: #dc2626; }
-    #status { margin-top: 10px; font-size: 13px; color: #94a3b8; text-align: center; }
+    #status { margin-top: 9px; font-size: 13px; color: #cbd5e1; text-align: center; }
   </style>
 </head>
 <body>
-  <div id="header">🚐 Dolmuş Canlı Takip</div>
-  <div id="map"></div>
-  <div id="panel">
-    <div class="row">
-      <button id="btnYolcu" class="role-btn active" onclick="setRole('yolcu')">🙋‍♂️ Yolcuyum</button>
-      <button id="btnSofor" class="role-btn" onclick="setRole('sofor')">🚐 Şoförüm</button>
+  <div id="header">🚐 Denizli Dolmuş Canlı Takip</div>
+
+  <!-- Giriş Seçim Ekranı -->
+  <div id="welcomeScreen">
+    <h2>Hoş Geldiniz</h2>
+    <p>Haritadaki aktif dolmuşları görmek için misafir girişi yapabilir veya konumunuzu şoföre iletmek için yolcu modunu seçebilirsiniz.</p>
+    <button class="big-btn guest-btn" onclick="enterApp(false)">👀 Misafir (Yoldaki Araçları Gör)</button>
+    <button class="big-btn passenger-btn" onclick="enterApp(true)">🙋‍♂️ Yolcu (Konumumu Paylaş)</button>
+  </div>
+
+  <!-- Harita ve Kontrol Ekranı -->
+  <div id="appScreen">
+    <div id="map"></div>
+    <div id="panel">
+      <select id="hatSecimi" onchange="onRouteChange()">
+        <option value="irliganli-otogar">Irlıganlı - Otogar</option>
+        <option value="pamukkale-karahayit-otogar">Pamukkale Karahayıt - Otogar</option>
+        <option value="pau-otogar">Pamukkale Üniversitesi - Otogar</option>
+        <option value="istiklal-yse-otogar">İstiklal YSE - Otogar</option>
+        <option value="fakulte-camlik-otogar">Fakülte Çamlık - Otogar</option>
+        <option value="tiyatro-otogar">Tiyatro - Otogar</option>
+      </select>
+      <button id="actionBtn" onclick="togglePassengerMode()">🙋‍♂️ Yolcu Ol (Bineceğim / Konumumu Göster)</button>
+      <div id="status">Misafir modu: Haritadaki araçları izliyorsunuz.</div>
     </div>
-    <select id="hatSecimi">
-      <option value="Kampus-Merkez">Hat 1: Kampüs - Çınar - Merkez</option>
-      <option value="Servergazi-Garaj">Hat 2: Servergazi - Yeni Garaj</option>
-      <option value="Pamukkale-Merkez">Hat 3: Pamukkale - Merkez</option>
-    </select>
-    <button id="actionBtn" onclick="toggleTracking()">📍 Duraktayım / Bekliyorum</button>
-    <div id="status">Konum bekleniyor...</div>
   </div>
 
   <script>
-    let role = 'yolcu';
-    let isTracking = false;
+    // https://dolmus-takip.vercel.app
+    const DB_URL = https://dolmus-takip.vercel.app
+    const myId = "yolcu_" + Math.random().toString(36).substr(2, 9);
+    let isPassenger = false;
+    let currentRoute = "irliganli-otogar";
     let watchId = null;
-    let userMarker = null;
+    let myMarker = null;
+    let driverMarkers = {};
+    let map = null;
 
-    // Haritayı başlat (Başlangıç: Denizli Merkez)
-    const map = L.map('map').setView([37.7765, 29.0864], 15);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© OpenStreetMap'
-    }).addTo(map);
+    const yolcuIcon = L.divIcon({ html: '<div style="font-size:28px;">🙋‍♂️</div>', className: '', iconSize: [32, 32] });
+    const soforIcon = L.divIcon({ html: '<div style="font-size:30px;">🚐</div>', className: '', iconSize: [34, 34] });
 
-    // Örnek Duraklar
-    const duraklar = [
-      { ad: "Çınar Meydanı Durağı", lat: 37.7753, lng: 29.0872 },
-      { ad: "Bayramyeri Durağı", lat: 37.7812, lng: 29.0845 },
-      { ad: "PAÜ Kampüs Girişi", lat: 37.7418, lng: 29.1015 }
-    ];
-    duraklar.forEach(d => {
-      L.circleMarker([d.lat, d.lng], { radius: 8, color: '#f59e0b', fillOpacity: 0.9 })
-        .addTo(map).bindPopup("🚏 " + d.ad);
-    });
+    function enterApp(startAsPassenger) {
+      document.getElementById('welcomeScreen').style.display = 'none';
+      document.getElementById('appScreen').style.display = 'flex';
 
-    function setRole(newRole) {
-      if (isTracking) return alert("Önce aktif işlemi durdurun.");
-      role = newRole;
-      document.getElementById('btnYolcu').classList.toggle('active', role === 'yolcu');
-      document.getElementById('btnSofor').classList.toggle('active', role === 'sofor');
-      document.getElementById('actionBtn').innerText =
-        role === 'yolcu' ? "📍 Duraktayım / Bekliyorum" : "🚦 Seferi Başlat";
+      map = L.map('map').setView([37.7765, 29.0864], 14);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap'
+      }).addTo(map);
+
+      if (startAsPassenger) {
+        togglePassengerMode();
+      } else {
+        syncDrivers();
+      }
+      setInterval(syncDrivers, 3000);
     }
 
-    function toggleTracking() {
-      const btn = document.getElementById('actionBtn');
-      const status = document.getElementById('status');
+    async function sendLocation(lat, lng) {
+      if (!DB_URL.startsWith("http")) return;
+      await fetch(`${DB_URL}/${currentRoute}/yolcular/${myId}.json`, {
+        method: 'PUT',
+        body: JSON.stringify({ lat, lng, updatedAt: Date.now() })
+      });
+    }
 
-      if (!isTracking) {
+    async function removeLocation(routeToDelete = currentRoute) {
+      if (!DB_URL.startsWith("http")) return;
+      await fetch(`${DB_URL}/${routeToDelete}/yolcular/${myId}.json`, { method: 'DELETE' });
+    }
+
+    function onRouteChange() {
+      const oldRoute = currentRoute;
+      currentRoute = document.getElementById('hatSecimi').value;
+      if (isPassenger) {
+        removeLocation(oldRoute);
+      }
+      syncDrivers();
+    }
+
+    async function syncDrivers() {
+      if (!DB_URL.startsWith("http") || !map) return;
+      try {
+        const res = await fetch(`${DB_URL}/${currentRoute}/soforler.json`);
+        const data = await res.json();
+
+        Object.values(driverMarkers).forEach(m => map.removeLayer(m));
+        driverMarkers = {};
+
+        let count = 0;
+        if (data) {
+          const now = Date.now();
+          for (const [id, info] of Object.entries(data)) {
+            if (now - info.updatedAt < 120000) {
+              count++;
+              const plakaBilgisi = info.plaka ? ` (${info.plaka})` : "";
+              driverMarkers[id] = L.marker([info.lat, info.lng], { icon: soforIcon })
+                .addTo(map)
+                .bindPopup(`🚐 Aktif Dolmuş${plakaBilgisi}`);
+            }
+          }
+        }
+        document.getElementById('status').innerText = isPassenger
+          ? `Yolcu modu aktif: Şoförler konumunuzu görüyor • Yolda ${count} araç var`
+          : `Misafir modu: Bu güzergahta ${count} aktif araç var`;
+      } catch (e) {}
+    }
+
+    function togglePassengerMode() {
+      const btn = document.getElementById('actionBtn');
+      if (!isPassenger) {
         if (!navigator.geolocation) return alert("Tarayıcınız konum desteklemiyor.");
-        isTracking = true;
+        isPassenger = true;
         btn.classList.add('stop');
-        btn.innerText = role === 'yolcu' ? "⏹ Beklemeyi İptal Et" : "🛑 Seferi Bitir";
-        status.innerText = "GPS bağlanıyor...";
+        btn.innerText = "⏹ Araca Bindim / Konum Paylaşımını Durdur";
 
         watchId = navigator.geolocation.watchPosition(
           (pos) => {
             const { latitude, longitude } = pos.coords;
             map.setView([latitude, longitude], 16);
-            if (!userMarker) {
-              userMarker = L.marker([latitude, longitude]).addTo(map);
+            if (!myMarker) {
+              myMarker = L.marker([latitude, longitude], { icon: yolcuIcon }).addTo(map).bindPopup("🙋‍♂️ Sizin Konumunuz").openPopup();
             } else {
-              userMarker.setLatLng([latitude, longitude]);
+              myMarker.setLatLng([latitude, longitude]);
             }
-            userMarker.bindPopup(role === 'yolcu' ? "🙋‍♂️ Bekleyen Yolcu (Sen)" : "🚐 Aktif Dolmuş (Sen)").openPopup();
-            status.innerText = `Canlı Konum Aktif (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`;
+            sendLocation(latitude, longitude);
           },
-          (err) => { status.innerText = "Konum izni reddedildi: " + err.message; },
+          (err) => alert("Konum izni gerekli: " + err.message),
           { enableHighAccuracy: true }
         );
+        syncDrivers();
       } else {
-        isTracking = false;
+        isPassenger = false;
         navigator.geolocation.clearWatch(watchId);
+        removeLocation();
+        if (myMarker) { map.removeLayer(myMarker); myMarker = null; }
         btn.classList.remove('stop');
-        btn.innerText = role === 'yolcu' ? "📍 Duraktayım / Bekliyorum" : "🚦 Seferi Başlat";
-        status.innerText = "Konum paylaşımı durduruldu.";
+        btn.innerText = "🙋‍♂️ Yolcu Ol (Bineceğim / Konumumu Göster)";
+        syncDrivers();
       }
     }
+
+    window.addEventListener("beforeunload", () => removeLocation());
   </script>
 </body>
 </html>
