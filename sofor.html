@@ -22,7 +22,10 @@
     }
     #loginBtn {
       width: 100%; padding: 16px; border-radius: 12px; border: none;
-      background: #d97706; color: #fff; font-size: 16px; font-weight: 700;
+      background: #d97706; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+    #errorMsg {
+      color: #f87171; text-align: center; font-size: 14px; font-weight: 600; min-height: 20px;
     }
     #driverScreen { display: none; flex-direction: column; flex: 1; }
     #infoBar {
@@ -58,8 +61,9 @@
     </select>
 
     <input type="text" id="plakaInput" placeholder="Araç Plakası (Örn: 20 M 1234)" autocapitalize="characters" />
-    <input type="password" id="sifreInput" placeholder="Şoför Giriş Şifresi" inputmode="numeric" />
-    <button id="loginBtn" onclick="loginDriver()">Giriş Yap</button>
+    <input type="password" id="sifreInput" placeholder="Şoför Giriş Şifresi (2020)" inputmode="numeric" />
+    <button type="button" id="loginBtn">Giriş Yap</button>
+    <div id="errorMsg"></div>
   </div>
 
   <!-- Aktif Sefer Ekranı -->
@@ -70,16 +74,14 @@
     </div>
     <div id="map"></div>
     <div id="panel">
-      <button id="actionBtn" onclick="toggleShift()">🚦 Seferi Başlat</button>
+      <button type="button" id="actionBtn">🚦 Seferi Başlat</button>
       <div id="status">Sefer henüz başlatılmadı.</div>
     </div>
   </div>
 
   <script>
     // BURAYA FIREBASE REALTIME DATABASE LINKINI YAPIŞTIR (Sonunda / olmasın)
-    const DB_URL = dolmus-takip-git-main-lina-2e3b.vercel.app
-
-    // ŞOFÖR GİRİŞ ŞİFRESİ (İstediğin şifreyi buraya yazabilirsin)
+    const DB_URL = "BURAYA_FIREBASE_LINKINI_YAPISTIR";
     const SOFOR_SIFRESI = "2020";
 
     const myId = "sofor_" + Math.random().toString(36).substr(2, 9);
@@ -94,16 +96,21 @@
     const yolcuIcon = L.divIcon({ html: '<div style="font-size:28px;">🙋‍♂️</div>', className: '', iconSize: [32, 32] });
     const soforIcon = L.divIcon({ html: '<div style="font-size:30px;">🚐</div>', className: '', iconSize: [34, 34] });
 
-    function loginDriver() {
+    document.getElementById('loginBtn').addEventListener('click', function() {
+      const errorBox = document.getElementById('errorMsg');
       const hatSelect = document.getElementById('loginHat');
       const plaka = document.getElementById('plakaInput').value.trim().toUpperCase();
       const sifre = document.getElementById('sifreInput').value.trim();
 
-      if (!plaka || plaka.length < 5) {
-        return alert("Lütfen geçerli bir araç plakası giriniz (Zorunlu).");
+      errorBox.innerText = "";
+
+      if (plaka.length < 5) {
+        errorBox.innerText = "⚠️ Lütfen en az 5 karakterli araç plakası girin.";
+        return;
       }
       if (sifre !== SOFOR_SIFRESI) {
-        return alert("Hatalı şoför şifresi!");
+        errorBox.innerText = "⚠️ Hatalı şifre! Varsayılan şifre: 2020";
+        return;
       }
 
       selectedRoute = hatSelect.value;
@@ -120,7 +127,7 @@
 
       syncPassengers();
       setInterval(syncPassengers, 3000);
-    }
+    });
 
     async function sendLocation(lat, lng) {
       if (!DB_URL.startsWith("http")) return;
@@ -160,16 +167,19 @@
       } catch (e) {}
     }
 
-    function toggleShift() {
+    document.getElementById('actionBtn').addEventListener('click', function() {
       const btn = document.getElementById('actionBtn');
       const status = document.getElementById('status');
 
       if (!isDriving) {
-        if (!navigator.geolocation) return alert("Tarayıcınız konum desteklemiyor.");
+        if (!navigator.geolocation) {
+          status.innerText = "⚠️ Tarayıcınız konum desteklemiyor.";
+          return;
+        }
         isDriving = true;
         btn.classList.add('stop');
         btn.innerText = "🛑 Seferi Bitir";
-        status.innerText = `Sefer Aktif (${driverPlate}) • Yolcular konumunuzu görüyor`;
+        status.innerText = `Sefer Aktif (${driverPlate}) • Konum alınıyor...`;
 
         watchId = navigator.geolocation.watchPosition(
           (pos) => {
@@ -180,9 +190,12 @@
             } else {
               myMarker.setLatLng([latitude, longitude]);
             }
+            status.innerText = `Sefer Aktif (${driverPlate}) • Yolcular konumunuzu görüyor`;
             sendLocation(latitude, longitude);
           },
-          (err) => alert("Konum hatası: " + err.message),
+          (err) => {
+            status.innerText = "⚠️ Konum izni reddedildi: " + err.message;
+          },
           { enableHighAccuracy: true }
         );
       } else {
@@ -194,7 +207,7 @@
         btn.innerText = "🚦 Seferi Başlat";
         status.innerText = "Sefer bitirildi. Konum paylaşımı kapatıldı.";
       }
-    }
+    });
 
     window.addEventListener("beforeunload", removeLocation);
   </script>
