@@ -3,87 +3,187 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Irlıganlı - Otogar Dolmuş Takip</title>
+  <title>Irlıganlı - Denizli Dolmuş Takip</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, sans-serif; }
-    body { display: flex; flex-direction: column; height: 100vh; background: #0f172a; color: #fff; }
-    #header {
-      padding: 12px 14px; background: #1d4ed8; display: flex; justify-content: space-between;
-      align-items: center; font-weight: bold; font-size: 16px;
-    }
-    #scheduleHeaderBtn {
-      padding: 6px 11px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.4);
-      background: #1e3a8a; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer;
-    }
-    #welcomeScreen {
-      flex: 1; display: flex; flex-direction: column; justify-content: center;
-      padding: 24px; gap: 14px; background: #0f172a;
-    }
-    #welcomeScreen h2 { text-align: center; font-size: 22px; margin-bottom: 4px; }
-    #welcomeScreen p { text-align: center; color: #94a3b8; font-size: 14px; margin-bottom: 10px; }
-    .big-btn {
-      padding: 17px; border-radius: 14px; border: none; font-size: 16px;
-      font-weight: 700; cursor: pointer; text-align: center;
-    }
-    .guest-btn { background: #334155; color: #fff; border: 1px solid #475569; }
-    .passenger-btn { background: #16a34a; color: #fff; }
-    .schedule-btn { background: #1e293b; color: #38bdf8; border: 1px solid #38bdf8; }
-    #appScreen { display: none; flex-direction: column; flex: 1; }
-    #map { flex: 1; width: 100%; }
-    #panel { padding: 14px; background: #1e293b; border-top: 1px solid #334155; }
-    .route-row { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
-    .fixed-route-badge {
-      flex: 1; padding: 12px; border-radius: 12px; background: #0f172a;
-      color: #fff; border: 1px solid #475569; font-size: 14px; font-weight: 700;
-    }
-    #miniScheduleBtn {
-      padding: 12px 14px; border-radius: 12px; border: 1px solid #38bdf8;
-      background: #0f172a; color: #38bdf8; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap;
-    }
-    #actionBtn {
-      width: 100%; padding: 14px; border-radius: 12px; border: none;
-      background: #16a34a; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
-    }
-    #actionBtn.stop { background: #dc2626; }
-    #status { margin-top: 9px; font-size: 13px; color: #cbd5e1; text-align: center; font-weight: 600; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { display: flex; flex-direction: column; min-height: 100vh; background: #ffffff; color: #0f172a; }
 
-    /* Sefer Saatleri Açılır Penceresi (Modal) */
+    /* Üst Header */
+    #topHeader {
+      padding: 14px 18px; background: #ffffff; border-bottom: 1px solid #e2e8f0;
+      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .brand-box { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+    .brand-title { font-size: 20px; font-weight: 900; color: #0f172a; letter-spacing: -0.4px; line-height: 1; }
+    .city-badge {
+      background: #f1f5f9; color: #475569; font-size: 11px; font-weight: 800;
+      padding: 2px 7px; border-radius: 5px; letter-spacing: 0.5px;
+    }
+    #menuOpenBtn {
+      background: transparent; border: none; padding: 6px; cursor: pointer;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    #menuOpenBtn span { display: block; width: 24px; height: 2.5px; background: #1e293b; border-radius: 2px; }
+
+    /* Ana Giriş Sayfası */
+    #welcomeScreen {
+      flex: 1; display: flex; flex-direction: column; justify-content: space-between;
+      padding: 12px 18px 18px; background: #ffffff; max-width: 480px; width: 100%; margin: 0 auto;
+    }
+    .top-pill-row { display: flex; justify-content: flex-end; margin-bottom: 4px; }
+    .live-badge-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 11px; border-radius: 999px; border: 1px solid #bfdbfe;
+      background: #eff6ff; color: #1d4ed8; font-size: 12px; font-weight: 700;
+    }
+
+    /* Minibüs İllüstrasyon Alanı */
+    .bus-illustration-wrap {
+      width: 100%; display: flex; justify-content: center; align-items: center;
+      margin: 2px 0 6px;
+    }
+    .bus-svg { width: 100%; max-width: 310px; height: auto; display: block; }
+
+    /* Canlı Durum Çubuğu */
+    .status-pill-wrap { display: flex; justify-content: center; margin-bottom: 14px; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 16px; border-radius: 12px; background: #f8fafc;
+      border: 1px solid #cbd5e1; font-size: 13.5px; font-weight: 700; color: #0f172a;
+    }
+    .green-dot {
+      width: 10px; height: 10px; border-radius: 50%; background: #22c55e;
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2); flex-shrink: 0;
+    }
+
+    /* Tek Mavi Ana Buton */
+    #viewVehiclesBtn {
+      width: 100%; padding: 18px 16px; border-radius: 16px; border: none;
+      background: linear-gradient(180deg, #1d4ed8 0%, #1e40af 100%);
+      color: #ffffff; cursor: pointer; text-align: center;
+      box-shadow: 0 8px 20px rgba(29, 78, 216, 0.25); margin-bottom: 14px;
+      transition: transform 0.1s ease;
+    }
+    #viewVehiclesBtn:active { transform: scale(0.98); }
+    .btn-main-line { display: block; font-size: 17px; font-weight: 800; margin-bottom: 3px; }
+    .btn-sub-line { display: block; font-size: 15px; font-weight: 500; opacity: 0.95; }
+
+    /* Sefer Saatleri Özet Kartı */
+    .schedule-summary-card {
+      background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px;
+      padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+    }
+    .schedule-card-title {
+      display: flex; align-items: center; gap: 6px; font-size: 15px;
+      font-weight: 800; color: #0f172a; margin-bottom: 10px;
+    }
+    .schedule-inner-box {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
+      padding: 10px 12px; display: flex; justify-content: space-between;
+      align-items: center; font-size: 14px; margin-bottom: 10px;
+    }
+    .schedule-inner-box strong { color: #0f172a; font-weight: 800; }
+    .schedule-inner-times { color: #475569; font-weight: 600; }
+    .schedule-inner-times span { color: #0f172a; font-weight: 800; }
+    #openAllSchedulesBtn {
+      width: 100%; background: transparent; border: none; color: #334155;
+      font-size: 13.5px; font-weight: 700; cursor: pointer; padding: 2px 0;
+    }
+
+    /* Reklam ve İş Birliği Kutusu */
+    .ad-banner-box {
+      display: block; text-decoration: none; background: #fefce8;
+      border: 1px solid #fde047; border-radius: 14px; padding: 12px 14px;
+      text-align: center; margin-bottom: 14px;
+    }
+    .ad-title { display: block; font-size: 13.5px; font-weight: 700; color: #1e293b; margin-bottom: 2px; }
+    .ad-phone { display: block; font-size: 15px; font-weight: 800; color: #0f172a; }
+
+    /* Alt Şoför Girişi */
+    .welcome-footer {
+      border-top: 1px solid #e2e8f0; padding-top: 12px; text-align: center;
+    }
+    .driver-login-link {
+      text-decoration: none; color: #334155; font-size: 14px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+    }
+
+    /* Sağ Üst Menü Çekmecesi (Drawer) */
+    #drawerOverlay {
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      z-index: 9000; justify-content: flex-end;
+    }
+    .drawer-panel {
+      width: 86%; max-width: 340px; height: 100%; background: #ffffff;
+      padding: 18px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+      box-shadow: -6px 0 24px rgba(0,0,0,0.15);
+    }
+    .drawer-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-bottom: 12px; border-bottom: 1px solid #e2e8f0;
+    }
+    .drawer-header h3 { font-size: 17px; font-weight: 800; color: #0f172a; }
+    #drawerCloseBtn {
+      background: #f1f5f9; border: none; border-radius: 8px; padding: 6px 11px;
+      font-weight: 800; color: #334155; cursor: pointer; font-size: 14px;
+    }
+    .drawer-section {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px;
+    }
+    .drawer-section h4 {
+      font-size: 14px; font-weight: 800; color: #0f172a; margin-bottom: 8px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .whatsapp-btn {
+      display: block; width: 100%; text-align: center; text-decoration: none;
+      background: #16a34a; color: #ffffff; font-weight: 800; font-size: 14px;
+      padding: 11px; border-radius: 10px;
+    }
+    .fare-row {
+      display: flex; justify-content: space-between; padding: 6px 0;
+      border-bottom: 1px solid #e2e8f0; font-size: 14px;
+    }
+    .fare-row:last-of-type { border-bottom: none; }
+    .fare-price { font-weight: 800; color: #1d4ed8; }
+    .fare-note { font-size: 12px; color: #64748b; margin-top: 6px; line-height: 1.4; }
+    .emergency-btn {
+      display: flex; justify-content: space-between; align-items: center;
+      text-decoration: none; background: #fef2f2; border: 1px solid #fecaca;
+      color: #b91c1c; font-weight: 800; font-size: 13.5px; padding: 9px 11px;
+      border-radius: 9px; margin-bottom: 7px;
+    }
+    .emergency-btn:last-child { margin-bottom: 0; }
+    .privacy-text { font-size: 12.5px; color: #475569; line-height: 1.5; }
+
+    /* Sefer Saatleri Tablo Penceresi (Modal) */
     #scheduleModal {
-      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82);
-      z-index: 9999; justify-content: center; align-items: center; padding: 14px;
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65);
+      z-index: 9500; justify-content: center; align-items: center; padding: 14px;
     }
     .modal-card {
-      width: 100%; max-width: 440px; background: #1e293b; border-radius: 16px;
-      border: 1px solid #475569; padding: 16px; max-height: 88vh; overflow-y: auto;
+      width: 100%; max-width: 440px; background: #ffffff; border-radius: 16px;
+      border: 1px solid #cbd5e1; padding: 16px; max-height: 88vh; overflow-y: auto;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.2);
     }
     .modal-header {
       display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #334155;
+      margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0;
     }
-    .modal-header h3 { font-size: 17px; color: #38bdf8; }
+    .modal-header h3 { font-size: 17px; font-weight: 800; color: #1d4ed8; }
     #closeModalBtn {
-      background: #334155; color: #fff; border: none; border-radius: 8px;
-      padding: 6px 12px; font-weight: 700; cursor: pointer;
+      background: #f1f5f9; color: #0f172a; border: none; border-radius: 8px;
+      padding: 6px 12px; font-weight: 800; cursor: pointer;
     }
-    .schedule-item {
-      background: #131f3a; border: 1px solid #38bdf8; border-radius: 12px;
-      padding: 12px;
-    }
-    .route-title { font-weight: 700; font-size: 15px; color: #fff; margin-bottom: 8px; }
-    .note-text { font-size: 12px; color: #94a3b8; margin-top: 8px; }
-
-    /* Zaman Dilimi Tablosu */
-    .tariff-table {
-      width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 12px;
-    }
+    .tariff-table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 12.5px; }
     .tariff-table th {
-      background: #1e293b; color: #38bdf8; text-align: left; padding: 7px 6px;
-      border-bottom: 1px solid #334155; font-weight: 700;
+      background: #eff6ff; color: #1d4ed8; text-align: left; padding: 8px 6px;
+      border-bottom: 1px solid #bfdbfe; font-weight: 800;
     }
     .tariff-table td {
-      padding: 7px 6px; border-bottom: 1px solid #1e293b; color: #e2e8f0; vertical-align: middle;
+      padding: 8px 6px; border-bottom: 1px solid #e2e8f0; color: #1e293b; vertical-align: middle;
     }
     .tariff-table tr:last-child td { border-bottom: none; }
     .freq-pill {
@@ -92,89 +192,259 @@
     }
     .freq-pill.peak { background: #15803d; }
     .freq-pill.night { background: #b45309; }
+    .modal-note { font-size: 12px; color: #64748b; margin-top: 10px; }
+
+    /* Canlı Harita Ekranı */
+    #appScreen { display: none; flex-direction: column; height: 100vh; background: #ffffff; }
+    #mapTopBar {
+      padding: 10px 14px; background: #ffffff; border-bottom: 1px solid #e2e8f0;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    #backHomeBtn {
+      padding: 8px 12px; border-radius: 10px; border: 1px solid #cbd5e1;
+      background: #f8fafc; color: #0f172a; font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+    #mapScheduleBtn {
+      padding: 8px 12px; border-radius: 10px; border: 1px solid #bfdbfe;
+      background: #eff6ff; color: #1d4ed8; font-size: 13px; font-weight: 800; cursor: pointer;
+    }
+    #map { flex: 1; width: 100%; }
+    #mapPanel { padding: 12px 14px 16px; background: #ffffff; border-top: 1px solid #e2e8f0; }
+    #passengerShareBtn {
+      width: 100%; padding: 14px; border-radius: 12px; border: none;
+      background: #16a34a; color: #ffffff; font-size: 15px; font-weight: 800; cursor: pointer;
+    }
+    #passengerShareBtn.stop { background: #dc2626; }
+    #mapStatus { margin-top: 8px; font-size: 13px; color: #334155; text-align: center; font-weight: 700; }
   </style>
 </head>
 <body>
-  <div id="header">
-    <span>🚐 Irlıganlı - Otogar</span>
-    <button type="button" id="scheduleHeaderBtn">🕒 Saatler</button>
-  </div>
 
-  <!-- Giriş Seçim Ekranı -->
-  <div id="welcomeScreen">
-    <h2>Irlıganlı - Otogar Hattı</h2>
-    <p>Yoldaki dolmuşların canlı konumunu izleyebilir, sefer saatlerine bakabilir veya bineceğinizi şoföre bildirebilirsiniz.</p>
-    <button type="button" id="guestEnterBtn" class="big-btn guest-btn">👀 Misafir (Yoldaki Araçları Gör)</button>
-    <button type="button" id="passengerEnterBtn" class="big-btn passenger-btn">🙋‍♂️ Yolcu (Konumumu Paylaş)</button>
-    <button type="button" id="welcomeScheduleBtn" class="big-btn schedule-btn">🕒 Sefer Saatleri</button>
-  </div>
-
-  <!-- Harita ve Kontrol Ekranı -->
-  <div id="appScreen">
-    <div id="map"></div>
-    <div id="panel">
-      <div class="route-row">
-        <div class="fixed-route-badge">📍 Hat: Irlıganlı - Otogar</div>
-        <button type="button" id="miniScheduleBtn">🕒 Saatler</button>
+  <!-- ANA GİRİŞ SAYFASI -->
+  <div id="welcomeWrapper" style="display:flex; flex-direction:column; min-height:100vh;">
+    <header id="topHeader">
+      <div class="brand-box">
+        <span class="brand-title">IRLIGANLI</span>
+        <span class="city-badge">DENİZLİ</span>
       </div>
-      <button type="button" id="actionBtn">🙋‍♂️ Yolcu Ol (Bineceğim / Konumumu Göster)</button>
-      <div id="status">Misafir modu: Haritadaki araçları izliyorsunuz.</div>
+      <button type="button" id="menuOpenBtn" aria-label="Menü">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </header>
+
+    <main id="welcomeScreen">
+      <div>
+        <div class="top-pill-row">
+          <div class="live-badge-pill">📍 Canlı Takip Hattı</div>
+        </div>
+
+        <!-- Mavi IRLIGANLI Yazılı Özel Minibüs Çizimi -->
+        <div class="bus-illustration-wrap">
+          <svg class="bus-svg" viewBox="0 0 360 190" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Yol Çizgileri -->
+            <line x1="18" y1="158" x2="342" y2="158" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="45" y1="166" x2="290" y2="166" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round"/>
+            <!-- Anten -->
+            <line x1="226" y1="22" x2="229" y2="6" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+            <!-- Gövde Ana Hat -->
+            <path d="M52 136V56C52 38 64 26 84 26H212C228 26 240 34 248 48L268 82L304 92C314 95 320 103 320 114V138C320 144 315 148 308 148H62C56 148 52 143 52 136Z" fill="#f8fafc" stroke="#1e293b" stroke-width="3"/>
+            <!-- Üst Tavan Detay -->
+            <path d="M84 26H210C222 26 232 32 238 42H72C75 32 79 26 84 26Z" fill="#e2e8f0"/>
+            <!-- Yan Camlar -->
+            <rect x="64" y="48" width="32" height="32" rx="5" fill="#334155" stroke="#1e293b" stroke-width="2"/>
+            <rect x="102" y="48" width="36" height="32" rx="5" fill="#334155" stroke="#1e293b" stroke-width="2"/>
+            <rect x="144" y="48" width="36" height="32" rx="5" fill="#334155" stroke="#1e293b" stroke-width="2"/>
+            <!-- Ön Yan Kapı Camı -->
+            <path d="M186 48H214L224 80H186V48Z" fill="#475569" stroke="#1e293b" stroke-width="2"/>
+            <!-- Ön Cam -->
+            <path d="M224 44H243L263 80H232L224 44Z" fill="#475569" stroke="#1e293b" stroke-width="2"/>
+            <!-- Kapı Çizgileri ve Basamak -->
+            <line x1="182" y1="46" x2="182" y2="146" stroke="#64748b" stroke-width="2"/>
+            <rect x="126" y="143" width="44" height="5" rx="2" fill="#facc15" stroke="#1e293b" stroke-width="1.5"/>
+            <!-- Kapı Kolları -->
+            <rect x="170" y="92" width="8" height="3.5" rx="1.5" fill="#1e293b"/>
+            <rect x="214" y="92" width="8" height="3.5" rx="1.5" fill="#1e293b"/>
+            <!-- Mavi IRLIGANLI Yazısı (Sağ Arka Çamurluk Üstü) -->
+            <text x="58" y="102" fill="#1d4ed8" font-size="11.5" font-weight="900" letter-spacing="0.4">IRLIGANLI</text>
+            <!-- Mavi IRLIGANLI Yazısı (Ön Kaput) -->
+            <text x="255" y="88" fill="#1d4ed8" font-size="10.5" font-weight="900" letter-spacing="0.3">IRLIGANLI</text>
+            <!-- Ön Panjur ve Farlar -->
+            <rect x="276" y="102" width="32" height="18" rx="4" fill="#1e293b"/>
+            <circle cx="292" cy="111" r="6" stroke="#94a3b8" stroke-width="1.8"/>
+            <path d="M254 103H272V115H250L254 103Z" fill="#e0f2fe" stroke="#1e293b" stroke-width="1.8"/>
+            <path d="M311 103H319V114H311V103Z" fill="#e0f2fe" stroke="#1e293b" stroke-width="1.8"/>
+            <!-- Ön Tampon ve Plaka -->
+            <path d="M242 126H320V142C320 146 316 148 310 148H242V126Z" fill="#334155" stroke="#1e293b" stroke-width="2"/>
+            <rect x="279" y="131" width="26" height="9" rx="2" fill="#ffffff"/>
+            <rect x="275" y="131" width="4" height="9" rx="1" fill="#1d4ed8"/>
+            <!-- Arka Tekerlek -->
+            <circle cx="96" cy="144" r="18" fill="#1e293b"/>
+            <circle cx="96" cy="144" r="9" fill="#cbd5e1"/>
+            <circle cx="96" cy="144" r="4" fill="#334155"/>
+            <!-- Ön Tekerlek -->
+            <circle cx="222" cy="144" r="18" fill="#1e293b"/>
+            <circle cx="222" cy="144" r="9" fill="#cbd5e1"/>
+            <circle cx="222" cy="144" r="4" fill="#334155"/>
+          </svg>
+        </div>
+
+        <!-- Canlı Durum Çubuğu -->
+        <div class="status-pill-wrap">
+          <div class="status-pill">
+            <span class="green-dot"></span>
+            <span id="welcomeLiveText">Şu an yolda 0 aktif araç var • 15 dk arayla</span>
+          </div>
+        </div>
+
+        <!-- Tek Mavi Ana Buton -->
+        <button type="button" id="viewVehiclesBtn">
+          <span class="btn-main-line">Araçları Gör</span>
+          <span class="btn-sub-line">Yoldaki dolmuşların yerini izle</span>
+        </button>
+
+        <!-- Sefer Saatleri Özet Kartı -->
+        <div class="schedule-summary-card">
+          <div class="schedule-card-title">🕒 Sefer Saatleri</div>
+          <div class="schedule-inner-box">
+            <strong>Irlıganlı</strong>
+            <div class="schedule-inner-times">İlk: <span>06:45</span> &nbsp;•&nbsp; Son: <span>23:00</span></div>
+          </div>
+          <button type="button" id="openAllSchedulesBtn">Tüm Sefer Saatlerini Gör →</button>
+        </div>
+
+        <!-- Reklam ve İş Birliği Kutusu -->
+        <a href="tel:05449371912" class="ad-banner-box">
+          <span class="ad-title">📢 Reklam ve İş Birliği İçin:</span>
+          <span class="ad-phone">📞 0544 937 1912</span>
+        </a>
+      </div>
+
+      <!-- Alt Şoför Sefer Girişi -->
+      <div class="welcome-footer">
+        <a href="sofor.html" class="driver-login-link">🔑 Şoför Sefer Girişi</a>
+      </div>
+    </main>
+  </div>
+
+  <!-- SAĞ ÜST AÇILIR MENÜ (☰) -->
+  <div id="drawerOverlay">
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <h3>Bilgi ve Destek</h3>
+        <button type="button" id="drawerCloseBtn">Kapat ✕</button>
+      </div>
+
+      <!-- 1. WhatsApp İletişim Hattı -->
+      <div class="drawer-section">
+        <h4>💬 WhatsApp İletişim Hattı</h4>
+        <a href="https://wa.me/905449371912?text=Merhaba%2C%20Irl%C4%B1ganl%C4%B1%20dolmu%C5%9F%20hatt%C4%B1%20hakk%C4%B1nda%20ula%C5%9F%C4%B1yorum." target="_blank" class="whatsapp-btn">
+          WhatsApp ile Yaz (0544 937 1912)
+        </a>
+      </div>
+
+      <!-- 2. Ücret Bilgileri -->
+      <div class="drawer-section">
+        <h4>💳 Ücret Bilgileri</h4>
+        <div class="fare-row">
+          <span>Tam Bilet</span>
+          <span class="fare-price">100 TL</span>
+        </div>
+        <div class="fare-row">
+          <span>Sivil / Öğrenci</span>
+          <span class="fare-price">75 TL</span>
+        </div>
+        <div class="fare-note">Güncel UKOME / kooperatif tarifesi araç içinde geçerlidir.</div>
+      </div>
+
+      <!-- 3. Acil Durum Hatları -->
+      <div class="drawer-section">
+        <h4>🚨 Acil Durum Hatları</h4>
+        <a href="tel:112" class="emergency-btn">
+          <span>112 Acil Çağrı Merkezi</span>
+          <span>Ara →</span>
+        </a>
+        <a href="tel:153" class="emergency-btn">
+          <span>153 Denizli Büyükşehir Ulaşım</span>
+          <span>Ara →</span>
+        </a>
+      </div>
+
+      <!-- 4. Gizlilik İlkeleri -->
+      <div class="drawer-section">
+        <h4>🔒 Gizlilik İlkeleri</h4>
+        <p class="privacy-text">
+          Uygulamamız kişisel verilerinizi toplamaz ve kaydetmez. Konum bilginiz yalnızca haritada kendi isteğinizle paylaşımı açtığınız süre boyunca anlık olarak işlenir ve paylaşımı kapattığınız anda sistemden tamamen silinir.
+        </p>
+      </div>
     </div>
   </div>
 
-  <!-- Sefer Saatleri Penceresi -->
+  <!-- TÜM SEFER SAATLERİ PENCERESİ -->
   <div id="scheduleModal">
     <div class="modal-card">
       <div class="modal-header">
-        <h3>🕒 Günlük Sefer Saatleri</h3>
+        <h3>🕒 Irlıganlı - Denizli Sefer Saatleri</h3>
         <button type="button" id="closeModalBtn">Kapat ✕</button>
       </div>
-      <div class="schedule-item">
-        <div class="route-title">📍 Irlıganlı - Denizli (Otogar)</div>
-        <table class="tariff-table">
-          <thead>
-            <tr>
-              <th>Irlıganlı Kalkış</th>
-              <th>Denizli Kalkış</th>
-              <th>Sefer Sıklığı</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>06:45 - 08:00</strong></td>
-              <td><strong>07:10 - 08:15</strong></td>
-              <td><span class="freq-pill peak">15 dk arayla (5 araç)</span></td>
-            </tr>
-            <tr>
-              <td><strong>08:00 - 15:30</strong></td>
-              <td><strong>08:15 - 15:30</strong></td>
-              <td><span class="freq-pill normal">30 dk arayla</span></td>
-            </tr>
-            <tr>
-              <td><strong>15:30 - 18:00</strong></td>
-              <td><strong>15:30 - 18:00</strong></td>
-              <td><span class="freq-pill normal">20 dk arayla</span></td>
-            </tr>
-            <tr>
-              <td><strong>18:00 - 20:00</strong></td>
-              <td><strong>18:00 - 20:00</strong></td>
-              <td><span class="freq-pill peak">15 dk arayla</span></td>
-            </tr>
-            <tr>
-              <td><strong>20:00 - 23:00</strong></td>
-              <td><strong>20:00 - 23:00</strong></td>
-              <td><span class="freq-pill night">Saat başı</span></td>
-            </tr>
-          </tbody>
-        </table>
-        <div class="note-text">İlk araç 06:45'te Irlıganlı'dan, 07:10'da Denizli'den kalkar. Son sefer 23:00'tedir.</div>
-      </div>
+      <table class="tariff-table">
+        <thead>
+          <tr>
+            <th>Irlıganlı Kalkış</th>
+            <th>Denizli Kalkış</th>
+            <th>Sefer Sıklığı</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>06:45 - 08:00</strong></td>
+            <td><strong>07:10 - 08:15</strong></td>
+            <td><span class="freq-pill peak">15 dk arayla (5 araç)</span></td>
+          </tr>
+          <tr>
+            <td><strong>08:00 - 15:30</strong></td>
+            <td><strong>08:15 - 15:30</strong></td>
+            <td><span class="freq-pill">30 dk arayla</span></td>
+          </tr>
+          <tr>
+            <td><strong>15:30 - 18:00</strong></td>
+            <td><strong>15:30 - 18:00</strong></td>
+            <td><span class="freq-pill">20 dk arayla</span></td>
+          </tr>
+          <tr>
+            <td><strong>18:00 - 20:00</strong></td>
+            <td><strong>18:00 - 20:00</strong></td>
+            <td><span class="freq-pill peak">15 dk arayla</span></td>
+          </tr>
+          <tr>
+            <td><strong>20:00 - 23:00</strong></td>
+            <td><strong>20:00 - 23:00</strong></td>
+            <td><span class="freq-pill night">Saat başı</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="modal-note">İlk araç 06:45'te Irlıganlı'dan, 07:10'da Denizli'den kalkar. Son sefer 23:00'tedir.</div>
+    </div>
+  </div>
+
+  <!-- CANLI HARİTA EKRANI -->
+  <div id="appScreen">
+    <div id="mapTopBar">
+      <button type="button" id="backHomeBtn">← Ana Sayfa</button>
+      <strong style="font-size:14px; color:#0f172a;">IRLIGANLI CANLI HARİTA</strong>
+      <button type="button" id="mapScheduleBtn">🕒 Saatler</button>
+    </div>
+    <div id="map"></div>
+    <div id="mapPanel">
+      <button type="button" id="passengerShareBtn">🙋‍♂️ Duraktayım / Konumumu Şoföre Göster</button>
+      <div id="mapStatus">Haritadaki aktif araçlar izleniyor.</div>
     </div>
   </div>
 
   <script>
     // BURAYA FIREBASE REALTIME DATABASE LINKINI YAPIŞTIR (Sonunda / olmasın)
-    const DB_URL = "https://dolmus-canli-default-rtdb.firebaseio.com";
+    const DB_URL = "BURAYA_FIREBASE_LINKINI_YAPISTIR";
     const ROUTE_KEY = "irliganli-otogar";
 
     const myId = "yolcu_" + Math.random().toString(36).substr(2, 9);
@@ -183,48 +453,96 @@
     let myMarker = null;
     let driverMarkers = {};
     let map = null;
+    let syncTimer = null;
 
     const yolcuIcon = L.divIcon({ html: '<div style="font-size:28px;">🙋‍♂️</div>', className: '', iconSize: [32, 32] });
     const soforIcon = L.divIcon({ html: '<div style="font-size:30px;">🚐</div>', className: '', iconSize: [34, 34] });
 
-    function openScheduleModal() {
-      document.getElementById('scheduleModal').style.display = 'flex';
+    // Saate göre güncel sefer sıklığı metni
+    function getCurrentFreqText() {
+      const now = new Date();
+      const mins = now.getHours() * 60 + now.getMinutes();
+      if (mins >= 6 * 60 + 45 && mins < 8 * 60) return "15 dk arayla";
+      if (mins >= 8 * 60 && mins < 15 * 60 + 30) return "30 dk arayla";
+      if (mins >= 15 * 60 + 30 && mins < 18 * 60) return "20 dk arayla";
+      if (mins >= 18 * 60 && mins < 20 * 60) return "15 dk arayla";
+      if (mins >= 20 * 60 && mins <= 23 * 60) return "Saat başı";
+      return "Sefer dışı (İlk 06:45)";
     }
 
-    document.getElementById('scheduleHeaderBtn').addEventListener('click', openScheduleModal);
-    document.getElementById('welcomeScheduleBtn').addEventListener('click', openScheduleModal);
-    document.getElementById('miniScheduleBtn').addEventListener('click', openScheduleModal);
-    document.getElementById('closeModalBtn').addEventListener('click', function() {
-      document.getElementById('scheduleModal').style.display = 'none';
+    // Giriş ekranında aktif araç sayısını ve sıklığı güncelle
+    async function updateWelcomeSummary() {
+      const freq = getCurrentFreqText();
+      let count = 0;
+      if (DB_URL.startsWith("http")) {
+        try {
+          const res = await fetch(`${DB_URL}/${ROUTE_KEY}/soforler.json`);
+          const data = await res.json();
+          if (data) {
+            const now = Date.now();
+            for (const info of Object.values(data)) {
+              if (now - info.updatedAt < 120000) count++;
+            }
+          }
+        } catch (e) {}
+      }
+      document.getElementById('welcomeLiveText').innerText = `Şu an yolda ${count} aktif araç var • ${freq}`;
+    }
+
+    updateWelcomeSummary();
+
+    // Menü Çekmecesi Aç/Kapat
+    const drawerOverlay = document.getElementById('drawerOverlay');
+    document.getElementById('menuOpenBtn').addEventListener('click', () => {
+      drawerOverlay.style.display = 'flex';
+    });
+    document.getElementById('drawerCloseBtn').addEventListener('click', () => {
+      drawerOverlay.style.display = 'none';
+    });
+    drawerOverlay.addEventListener('click', (e) => {
+      if (e.target === drawerOverlay) drawerOverlay.style.display = 'none';
     });
 
-    function enterApp(startAsPassenger) {
-      document.getElementById('welcomeScreen').style.display = 'none';
+    // Sefer Saatleri Modal Aç/Kapat
+    const scheduleModal = document.getElementById('scheduleModal');
+    document.getElementById('openAllSchedulesBtn').addEventListener('click', () => {
+      scheduleModal.style.display = 'flex';
+    });
+    document.getElementById('mapScheduleBtn').addEventListener('click', () => {
+      scheduleModal.style.display = 'flex';
+    });
+    document.getElementById('closeModalBtn').addEventListener('click', () => {
+      scheduleModal.style.display = 'none';
+    });
+    scheduleModal.addEventListener('click', (e) => {
+      if (e.target === scheduleModal) scheduleModal.style.display = 'none';
+    });
+
+    // Araçları Gör -> Harita Ekranına Geçiş
+    document.getElementById('viewVehiclesBtn').addEventListener('click', () => {
+      document.getElementById('welcomeWrapper').style.display = 'none';
       document.getElementById('appScreen').style.display = 'flex';
 
-      map = L.map('map').setView([37.7765, 29.0864], 14);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '© OpenStreetMap'
-      }).addTo(map);
-
-      if (startAsPassenger) {
-        togglePassengerMode();
+      if (!map) {
+        map = L.map('map').setView([37.7765, 29.0864], 14);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap'
+        }).addTo(map);
       } else {
-        syncDrivers();
+        setTimeout(() => map.invalidateSize(), 100);
       }
-      setInterval(syncDrivers, 3000);
-    }
 
-    document.getElementById('guestEnterBtn').addEventListener('click', function() {
-      enterApp(false);
+      syncDrivers();
+      if (!syncTimer) {
+        syncTimer = setInterval(syncDrivers, 3000);
+      }
     });
 
-    document.getElementById('passengerEnterBtn').addEventListener('click', function() {
-      enterApp(true);
-    });
-
-    document.getElementById('actionBtn').addEventListener('click', function() {
-      togglePassengerMode();
+    // Haritadan Ana Sayfaya Dönüş
+    document.getElementById('backHomeBtn').addEventListener('click', () => {
+      document.getElementById('appScreen').style.display = 'none';
+      document.getElementById('welcomeWrapper').style.display = 'flex';
+      updateWelcomeSummary();
     });
 
     async function sendLocation(lat, lng) {
@@ -262,15 +580,16 @@
             }
           }
         }
-        document.getElementById('status').innerText = isPassenger
-          ? `Yolcu modu aktif • Yolda ${count} araç var (Son sefer: 23:00)`
-          : `Misafir modu • ${count} aktif araç var (Son sefer: 23:00)`;
+        document.getElementById('mapStatus').innerText = isPassenger
+          ? `Konumunuz şoförlere açık • Yolda ${count} aktif araç var`
+          : `Yolda ${count} aktif araç var (${getCurrentFreqText()})`;
       } catch (e) {}
     }
 
-    function togglePassengerMode() {
-      const btn = document.getElementById('actionBtn');
-      const status = document.getElementById('status');
+    // Harita Altındaki İsteğe Bağlı Yolcu Konum Paylaşımı
+    document.getElementById('passengerShareBtn').addEventListener('click', () => {
+      const btn = document.getElementById('passengerShareBtn');
+      const status = document.getElementById('mapStatus');
 
       if (!isPassenger) {
         if (!navigator.geolocation) {
@@ -305,10 +624,10 @@
         removeLocation();
         if (myMarker) { map.removeLayer(myMarker); myMarker = null; }
         btn.classList.remove('stop');
-        btn.innerText = "🙋‍♂️ Yolcu Ol (Bineceğim / Konumumu Göster)";
+        btn.innerText = "🙋‍♂️ Duraktayım / Konumumu Şoföre Göster";
         syncDrivers();
       }
-    }
+    });
 
     window.addEventListener("beforeunload", () => removeLocation());
   </script>
