@@ -3,20 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Şoför Sefer Paneli</title>
+  <title>Irlıganlı - Otogar Şoför Paneli</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, sans-serif; }
     body { display: flex; flex-direction: column; height: 100vh; background: #090d16; color: #fff; }
-    #header { padding: 14px; background: #b45309; text-align: center; font-weight: bold; font-size: 17px; }
+    #header { padding: 14px; background: #b45309; text-align: center; font-weight: bold; font-size: 16px; }
     #loginScreen {
       flex: 1; display: flex; flex-direction: column; justify-content: center;
       padding: 24px; gap: 14px; background: #0f172a;
     }
     #loginScreen h2 { text-align: center; font-size: 21px; }
-    #loginScreen p { text-align: center; color: #94a3b8; font-size: 14px; margin-bottom: 6px; }
-    input, select {
+    #loginScreen p { text-align: center; color: #94a3b8; font-size: 14px; margin-bottom: 4px; }
+    .route-badge-login {
+      padding: 13px; border-radius: 12px; background: #172554; border: 1px solid #38bdf8;
+      color: #38bdf8; text-align: center; font-weight: 700; font-size: 15px;
+    }
+    input {
       width: 100%; padding: 14px; border-radius: 12px; background: #1e293b;
       color: #fff; border: 1px solid #475569; font-size: 16px; font-weight: 600;
     }
@@ -49,21 +53,14 @@
   </style>
 </head>
 <body>
-  <div id="header">🚐 ŞOFÖR GİRİŞ VE SEFER PANELİ</div>
+  <div id="header">🚐 IRLIGANLI - OTOGAR ŞOFÖR PANELİ</div>
 
   <!-- Şoför Giriş Ekranı -->
   <div id="loginScreen">
     <h2>Şoför Girişi</h2>
-    <p>Çalıştığınız güzergahı seçin, şifrenizi ve araç plakanızı girin.</p>
+    <p>Sefer başlatmak için araç plakanızı ve şifrenizi girin.</p>
 
-    <select id="loginHat">
-      <option value="irliganli-otogar">Irlıganlı - Otogar</option>
-      <option value="pamukkale-karahayit-otogar">Pamukkale Karahayıt - Otogar</option>
-      <option value="pau-otogar">Pamukkale Üniversitesi - Otogar</option>
-      <option value="istiklal-yse-otogar">İstiklal YSE - Otogar</option>
-      <option value="fakulte-camlik-otogar">Fakülte Çamlık - Otogar</option>
-      <option value="tiyatro-otogar">Tiyatro - Otogar</option>
-    </select>
+    <div class="route-badge-login">📍 Hat: Irlıganlı - Denizli (Otogar)</div>
 
     <input type="text" id="plakaInput" placeholder="Araç Plakası (Örn: 20 M 1234)" autocapitalize="characters" />
     <input type="password" id="sifreInput" placeholder="Şoför Giriş Şifresi (2020)" inputmode="numeric" />
@@ -87,11 +84,11 @@
 
   <script>
     // BURAYA FIREBASE REALTIME DATABASE LINKINI YAPIŞTIR (Sonunda / olmasın)
-    const DB_URL = "https://dolmus-canli-default-rtdb.firebaseio.com/";
+    const DB_URL = "https://dolmus-canli-default-rtdb.firebaseio.com";
+    const ROUTE_KEY = "irliganli-otogar";
     const SOFOR_SIFRESI = "2020";
 
     const myId = "sofor_" + Math.random().toString(36).substr(2, 9);
-    let selectedRoute = "";
     let driverPlate = "";
     let isDriving = false;
     let watchId = null;
@@ -125,11 +122,10 @@
 
       const now = audioCtx.currentTime;
 
-      // 1. Nota (Ding - Yüksek ton)
       const osc1 = audioCtx.createOscillator();
       const gain1 = audioCtx.createGain();
       osc1.type = 'sine';
-      osc1.frequency.setValueAtTime(880, now); // La5
+      osc1.frequency.setValueAtTime(880, now);
       gain1.gain.setValueAtTime(0.4, now);
       gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
       osc1.connect(gain1);
@@ -137,11 +133,10 @@
       osc1.start(now);
       osc1.stop(now + 0.45);
 
-      // 2. Nota (Dong - Alt ton)
       const osc2 = audioCtx.createOscillator();
       const gain2 = audioCtx.createGain();
       osc2.type = 'sine';
-      osc2.frequency.setValueAtTime(659.25, now + 0.18); // Mi5
+      osc2.frequency.setValueAtTime(659.25, now + 0.18);
       gain2.gain.setValueAtTime(0.4, now + 0.18);
       gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
       osc2.connect(gain2);
@@ -156,7 +151,7 @@
       if (soundEnabled) {
         this.innerText = "🔔 Ses Açık";
         this.classList.remove('muted');
-        playBellSound(); // Açıldığında test zili çal
+        playBellSound();
       } else {
         this.innerText = "🔕 Ses Kapalı";
         this.classList.add('muted');
@@ -164,9 +159,8 @@
     });
 
     document.getElementById('loginBtn').addEventListener('click', function() {
-      initAudio(); // Giriş dokunuşunda iOS ses kilidini aç
+      initAudio();
       const errorBox = document.getElementById('errorMsg');
-      const hatSelect = document.getElementById('loginHat');
       const plaka = document.getElementById('plakaInput').value.trim().toUpperCase();
       const sifre = document.getElementById('sifreInput').value.trim();
 
@@ -181,7 +175,6 @@
         return;
       }
 
-      selectedRoute = hatSelect.value;
       driverPlate = plaka;
 
       document.getElementById('loginScreen').style.display = 'none';
@@ -199,21 +192,21 @@
 
     async function sendLocation(lat, lng) {
       if (!DB_URL.startsWith("http")) return;
-      await fetch(`${DB_URL}/${selectedRoute}/soforler/${myId}.json`, {
+      await fetch(`${DB_URL}/${ROUTE_KEY}/soforler/${myId}.json`, {
         method: 'PUT',
         body: JSON.stringify({ lat, lng, plaka: driverPlate, updatedAt: Date.now() })
       });
     }
 
     async function removeLocation() {
-      if (!DB_URL.startsWith("http") || !selectedRoute) return;
-      await fetch(`${DB_URL}/${selectedRoute}/soforler/${myId}.json`, { method: 'DELETE' });
+      if (!DB_URL.startsWith("http")) return;
+      await fetch(`${DB_URL}/${ROUTE_KEY}/soforler/${myId}.json`, { method: 'DELETE' });
     }
 
     async function syncPassengers() {
       if (!DB_URL.startsWith("http") || !map) return;
       try {
-        const res = await fetch(`${DB_URL}/${selectedRoute}/yolcular.json`);
+        const res = await fetch(`${DB_URL}/${ROUTE_KEY}/yolcular.json`);
         const data = await res.json();
 
         Object.values(passengerMarkers).forEach(m => map.removeLayer(m));
