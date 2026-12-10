@@ -31,10 +31,10 @@
     }
     #actionBtn {
       width: 100%; padding: 14px; border-radius: 12px; border: none;
-      background: #16a34a; color: #fff; font-size: 16px; font-weight: 700;
+      background: #16a34a; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
     }
     #actionBtn.stop { background: #dc2626; }
-    #status { margin-top: 9px; font-size: 13px; color: #cbd5e1; text-align: center; }
+    #status { margin-top: 9px; font-size: 13px; color: #cbd5e1; text-align: center; font-weight: 600; }
   </style>
 </head>
 <body>
@@ -44,15 +44,15 @@
   <div id="welcomeScreen">
     <h2>Hoş Geldiniz</h2>
     <p>Haritadaki aktif dolmuşları görmek için misafir girişi yapabilir veya konumunuzu şoföre iletmek için yolcu modunu seçebilirsiniz.</p>
-    <button class="big-btn guest-btn" onclick="enterApp(false)">👀 Misafir (Yoldaki Araçları Gör)</button>
-    <button class="big-btn passenger-btn" onclick="enterApp(true)">🙋‍♂️ Yolcu (Konumumu Paylaş)</button>
+    <button type="button" id="guestEnterBtn" class="big-btn guest-btn">👀 Misafir (Yoldaki Araçları Gör)</button>
+    <button type="button" id="passengerEnterBtn" class="big-btn passenger-btn">🙋‍♂️ Yolcu (Konumumu Paylaş)</button>
   </div>
 
   <!-- Harita ve Kontrol Ekranı -->
   <div id="appScreen">
     <div id="map"></div>
     <div id="panel">
-      <select id="hatSecimi" onchange="onRouteChange()">
+      <select id="hatSecimi">
         <option value="irliganli-otogar">Irlıganlı - Otogar</option>
         <option value="pamukkale-karahayit-otogar">Pamukkale Karahayıt - Otogar</option>
         <option value="pau-otogar">Pamukkale Üniversitesi - Otogar</option>
@@ -60,14 +60,15 @@
         <option value="fakulte-camlik-otogar">Fakülte Çamlık - Otogar</option>
         <option value="tiyatro-otogar">Tiyatro - Otogar</option>
       </select>
-      <button id="actionBtn" onclick="togglePassengerMode()">🙋‍♂️ Yolcu Ol (Bineceğim / Konumumu Göster)</button>
+      <button type="button" id="actionBtn">🙋‍♂️ Yolcu Ol (Bineceğim / Konumumu Göster)</button>
       <div id="status">Misafir modu: Haritadaki araçları izliyorsunuz.</div>
     </div>
   </div>
 
   <script>
-    // https://dolmus-takip.vercel.app
-    const DB_URL = https://dolmus-takip.vercel.app
+    // BURAYA FIREBASE REALTIME DATABASE LINKINI YAPIŞTIR (Sonunda / olmasın)
+    const DB_URL = "BURAYA_FIREBASE_LINKINI_YAPISTIR";
+
     const myId = "yolcu_" + Math.random().toString(36).substr(2, 9);
     let isPassenger = false;
     let currentRoute = "irliganli-otogar";
@@ -96,6 +97,27 @@
       setInterval(syncDrivers, 3000);
     }
 
+    document.getElementById('guestEnterBtn').addEventListener('click', function() {
+      enterApp(false);
+    });
+
+    document.getElementById('passengerEnterBtn').addEventListener('click', function() {
+      enterApp(true);
+    });
+
+    document.getElementById('hatSecimi').addEventListener('change', function() {
+      const oldRoute = currentRoute;
+      currentRoute = this.value;
+      if (isPassenger) {
+        removeLocation(oldRoute);
+      }
+      syncDrivers();
+    });
+
+    document.getElementById('actionBtn').addEventListener('click', function() {
+      togglePassengerMode();
+    });
+
     async function sendLocation(lat, lng) {
       if (!DB_URL.startsWith("http")) return;
       await fetch(`${DB_URL}/${currentRoute}/yolcular/${myId}.json`, {
@@ -107,15 +129,6 @@
     async function removeLocation(routeToDelete = currentRoute) {
       if (!DB_URL.startsWith("http")) return;
       await fetch(`${DB_URL}/${routeToDelete}/yolcular/${myId}.json`, { method: 'DELETE' });
-    }
-
-    function onRouteChange() {
-      const oldRoute = currentRoute;
-      currentRoute = document.getElementById('hatSecimi').value;
-      if (isPassenger) {
-        removeLocation(oldRoute);
-      }
-      syncDrivers();
     }
 
     async function syncDrivers() {
@@ -148,11 +161,17 @@
 
     function togglePassengerMode() {
       const btn = document.getElementById('actionBtn');
+      const status = document.getElementById('status');
+
       if (!isPassenger) {
-        if (!navigator.geolocation) return alert("Tarayıcınız konum desteklemiyor.");
+        if (!navigator.geolocation) {
+          status.innerText = "⚠️ Tarayıcınız konum desteklemiyor.";
+          return;
+        }
         isPassenger = true;
         btn.classList.add('stop');
         btn.innerText = "⏹ Araca Bindim / Konum Paylaşımını Durdur";
+        status.innerText = "Konum alınıyor, lütfen izin verin...";
 
         watchId = navigator.geolocation.watchPosition(
           (pos) => {
@@ -164,11 +183,13 @@
               myMarker.setLatLng([latitude, longitude]);
             }
             sendLocation(latitude, longitude);
+            syncDrivers();
           },
-          (err) => alert("Konum izni gerekli: " + err.message),
+          (err) => {
+            status.innerText = "⚠️ Konum izni reddedildi: " + err.message;
+          },
           { enableHighAccuracy: true }
         );
-        syncDrivers();
       } else {
         isPassenger = false;
         navigator.geolocation.clearWatch(watchId);
