@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Şoför Sefer Paneli</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, sans-serif; }
+    body { display: flex; flex-direction: column; height: 100vh; background: #090d16; color: #fff; }
+    #header { padding: 14px; background: #b45309; text-align: center; font-weight: bold; font-size: 17px; }
+    #loginScreen {
+      flex: 1; display: flex; flex-direction: column; justify-content: center;
+      padding: 24px; gap: 14px; background: #0f172a;
+    }
+    #loginScreen h2 { text-align: center; font-size: 21px; }
+    #loginScreen p { text-align: center; color: #94a3b8; font-size: 14px; margin-bottom: 6px; }
+    input, select {
+      width: 100%; padding: 14px; border-radius: 12px; background: #1e293b;
+      color: #fff; border: 1px solid #475569; font-size: 16px; font-weight: 600;
+    }
+    #loginBtn {
+      width: 100%; padding: 16px; border-radius: 12px; border: none;
+      background: #d97706; color: #fff; font-size: 16px; font-weight: 700;
+    }
+    #driverScreen { display: none; flex-direction: column; flex: 1; }
+    #infoBar {
+      padding: 10px 14px; background: #1e293b; display: flex; justify-content: space-between;
+      align-items: center; font-size: 14px; font-weight: 700; border-bottom: 1px solid #334155;
+    }
+    #passengerCount { color: #fbbf24; font-size: 15px; }
+    #map { flex: 1; width: 100%; }
+    #panel { padding: 14px; background: #1e293b; border-top: 1px solid #334155; }
+    #actionBtn {
+      width: 100%; padding: 16px; border-radius: 12px; border: none;
+      background: #16a34a; color: #fff; font-size: 17px; font-weight: 700;
+    }
+    #actionBtn.stop { background: #dc2626; }
+    #status { margin-top: 9px; font-size: 13px; color: #cbd5e1; text-align: center; }
+  </style>
+</head>
+<body>
+  <div id="header">🚐 ŞOFÖR GİRİŞ VE SEFER PANELİ</div>
+
+  <!-- Şoför Giriş Ekranı -->
+  <div id="loginScreen">
+    <h2>Şoför Girişi</h2>
+    <p>Çalıştığınız güzergahı seçin, şifrenizi ve araç plakanızı girin.</p>
+
+    <select id="loginHat">
+      <option value="irliganli-otogar">Irlıganlı - Otogar</option>
+      <option value="pamukkale-karahayit-otogar">Pamukkale Karahayıt - Otogar</option>
+      <option value="pau-otogar">Pamukkale Üniversitesi - Otogar</option>
+      <option value="istiklal-yse-otogar">İstiklal YSE - Otogar</option>
+      <option value="fakulte-camlik-otogar">Fakülte Çamlık - Otogar</option>
+      <option value="tiyatro-otogar">Tiyatro - Otogar</option>
+    </select>
+
+    <input type="text" id="plakaInput" placeholder="Araç Plakası (Örn: 20 M 1234)" autocapitalize="characters" />
+    <input type="password" id="sifreInput" placeholder="Şoför Giriş Şifresi" inputmode="numeric" />
+    <button id="loginBtn" onclick="loginDriver()">Giriş Yap</button>
+  </div>
+
+  <!-- Aktif Sefer Ekranı -->
+  <div id="driverScreen">
+    <div id="infoBar">
+      <span id="activePlateBadge">Plaka: -</span>
+      <span id="passengerCount">Bekleyen Yolcu: 0</span>
+    </div>
+    <div id="map"></div>
+    <div id="panel">
+      <button id="actionBtn" onclick="toggleShift()">🚦 Seferi Başlat</button>
+      <div id="status">Sefer henüz başlatılmadı.</div>
+    </div>
+  </div>
+
+  <script>
+    // BURAYA FIREBASE REALTIME DATABASE LINKINI YAPIŞTIR (Sonunda / olmasın)
+    const DB_URL = dolmus-takip-git-main-lina-2e3b.vercel.app
+
+    // ŞOFÖR GİRİŞ ŞİFRESİ (İstediğin şifreyi buraya yazabilirsin)
+    const SOFOR_SIFRESI = "2020";
+
+    const myId = "sofor_" + Math.random().toString(36).substr(2, 9);
+    let selectedRoute = "";
+    let driverPlate = "";
+    let isDriving = false;
+    let watchId = null;
+    let myMarker = null;
+    let passengerMarkers = {};
+    let map = null;
+
+    const yolcuIcon = L.divIcon({ html: '<div style="font-size:28px;">🙋‍♂️</div>', className: '', iconSize: [32, 32] });
+    const soforIcon = L.divIcon({ html: '<div style="font-size:30px;">🚐</div>', className: '', iconSize: [34, 34] });
+
+    function loginDriver() {
+      const hatSelect = document.getElementById('loginHat');
+      const plaka = document.getElementById('plakaInput').value.trim().toUpperCase();
+      const sifre = document.getElementById('sifreInput').value.trim();
+
+      if (!plaka || plaka.length < 5) {
+        return alert("Lütfen geçerli bir araç plakası giriniz (Zorunlu).");
+      }
+      if (sifre !== SOFOR_SIFRESI) {
+        return alert("Hatalı şoför şifresi!");
+      }
+
+      selectedRoute = hatSelect.value;
+      driverPlate = plaka;
+
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('driverScreen').style.display = 'flex';
+      document.getElementById('activePlateBadge').innerText = `🚐 ${driverPlate} • ${hatSelect.options[hatSelect.selectedIndex].text}`;
+
+      map = L.map('map').setView([37.7765, 29.0864], 14);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap'
+      }).addTo(map);
+
+      syncPassengers();
+      setInterval(syncPassengers, 3000);
+    }
+
+    async function sendLocation(lat, lng) {
+      if (!DB_URL.startsWith("http")) return;
+      await fetch(`${DB_URL}/${selectedRoute}/soforler/${myId}.json`, {
+        method: 'PUT',
+        body: JSON.stringify({ lat, lng, plaka: driverPlate, updatedAt: Date.now() })
+      });
+    }
+
+    async function removeLocation() {
+      if (!DB_URL.startsWith("http") || !selectedRoute) return;
+      await fetch(`${DB_URL}/${selectedRoute}/soforler/${myId}.json`, { method: 'DELETE' });
+    }
+
+    async function syncPassengers() {
+      if (!DB_URL.startsWith("http") || !map) return;
+      try {
+        const res = await fetch(`${DB_URL}/${selectedRoute}/yolcular.json`);
+        const data = await res.json();
+
+        Object.values(passengerMarkers).forEach(m => map.removeLayer(m));
+        passengerMarkers = {};
+
+        let count = 0;
+        if (data) {
+          const now = Date.now();
+          for (const [id, info] of Object.entries(data)) {
+            if (now - info.updatedAt < 120000) {
+              count++;
+              passengerMarkers[id] = L.marker([info.lat, info.lng], { icon: yolcuIcon })
+                .addTo(map)
+                .bindPopup("🙋‍♂️ Binecek Yolcu");
+            }
+          }
+        }
+        document.getElementById('passengerCount').innerText = `Bekleyen Yolcu: ${count}`;
+      } catch (e) {}
+    }
+
+    function toggleShift() {
+      const btn = document.getElementById('actionBtn');
+      const status = document.getElementById('status');
+
+      if (!isDriving) {
+        if (!navigator.geolocation) return alert("Tarayıcınız konum desteklemiyor.");
+        isDriving = true;
+        btn.classList.add('stop');
+        btn.innerText = "🛑 Seferi Bitir";
+        status.innerText = `Sefer Aktif (${driverPlate}) • Yolcular konumunuzu görüyor`;
+
+        watchId = navigator.geolocation.watchPosition(
+          (pos) => {
+            const { latitude, longitude } = pos.coords;
+            map.setView([latitude, longitude], 16);
+            if (!myMarker) {
+              myMarker = L.marker([latitude, longitude], { icon: soforIcon }).addTo(map).bindPopup(`🚐 ${driverPlate}`).openPopup();
+            } else {
+              myMarker.setLatLng([latitude, longitude]);
+            }
+            sendLocation(latitude, longitude);
+          },
+          (err) => alert("Konum hatası: " + err.message),
+          { enableHighAccuracy: true }
+        );
+      } else {
+        isDriving = false;
+        navigator.geolocation.clearWatch(watchId);
+        removeLocation();
+        if (myMarker) { map.removeLayer(myMarker); myMarker = null; }
+        btn.classList.remove('stop');
+        btn.innerText = "🚦 Seferi Başlat";
+        status.innerText = "Sefer bitirildi. Konum paylaşımı kapatıldı.";
+      }
+    }
+
+    window.addEventListener("beforeunload", removeLocation);
+  </script>
+</body>
+</html>
